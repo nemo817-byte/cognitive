@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cognitive Baseline v2.4 — 인지 반응 정밀 검사</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-sub: #f9fafb;
+      --border: #dfe3e8;
+      --border-strong: #c4cdd5;
+      --text: #1c2430;
+      --text-sub: #526071;
+      --text-muted: #8291a5;
+      --accent: #1e3a5f;
+      --accent-hover: #162c49;
+      --stimulus-wait: #e8edf2;
+      --stimulus-go: #1d6f5c;
+      --alert-bg: #f8f5f0;
+      --alert-border: #d8cfc2;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Peripheral Indicator (Stage 3) */
+    .peripheral-indicator {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 4px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      user-select: none;
+    }
+
+    .peripheral-indicator.visible {
+      opacity: 1;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-sub);
+    }
+
+    .lab-id {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text-sub);
+      text-transform: uppercase;
+    }
+
+    .lab-id span {
+      font-family: var(--mono);
+      color: var(--text-muted);
+      margin-left: 8px;
+      font-weight: 400;
+    }
+
+    .step-meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    .content {
+      padding: 36px 32px 32px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: subtleFade 0.28s ease;
+    }
+
+    @keyframes subtleFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+
+    .lead {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 24px;
+    }
+
+    .protocol-box {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 18px;
+      margin-bottom: 26px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+
+    .protocol-box ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .protocol-box li {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #edf0f3;
+      padding-bottom: 6px;
+    }
+
+    .protocol-box li:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .protocol-box .k {
+      color: var(--text-muted);
+    }
+
+    .protocol-box .v {
+      font-family: var(--mono);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 12px 20px;
+      font-size: 14.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      background: #9aa5b4;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover {
+      background: var(--surface-sub);
+    }
+
+    /* Stage 1: Reaction Time */
+    .stimulus-pad {
+      width: 100%;
+      height: 210px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--stimulus-wait);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 18px;
+      transition: background-color 0.08s linear;
+    }
+
+    .stimulus-pad.go {
+      background: var(--stimulus-go);
+      border-color: var(--stimulus-go);
+      color: #ffffff;
+    }
+
+    .stimulus-label {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .stimulus-sub {
+      font-size: 13px;
+      margin-top: 6px;
+      opacity: 0.78;
+    }
+
+    .trial-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .trial-cell {
+      background: var(--surface-sub);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .trial-cell .t-name {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .trial-cell .t-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Stage 2: Memory */
+    .word-stage {
+      height: 170px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-sub);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      margin-bottom: 20px;
+    }
+
+    .word-item {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-btn {
+      padding: 14px 16px;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-family: inherit;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #f4f7fb;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.7;
+    }
+
+    .option-btn.selected {
+      border-color: var(--accent);
+      background: #edf2f8;
+    }
+
+    .clinical-note {
+      display: none;
+      background: var(--alert-bg);
+      border: 1px solid var(--alert-border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: #463f35;
+      margin-bottom: 18px;
+      line-height: 1.65;
+    }
+
+    .clinical-note.show {
+      display: block;
+    }
+
+    .clinical-note strong {
+      color: #2c261f;
+    }
+
+    /* Stage 3: Peripheral Fixation */
+    .fixation-box {
+      height: 200px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fafbfc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .crosshair {
+      font-size: 32px;
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1;
+      user-select: none;
+    }
+
+    .fixation-timer {
+      position: absolute;
+      bottom: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    /* Stage 4: Session Conflict */
+    .sync-box {
+      text-align: center;
+      padding: 40px 10px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .conflict-panel {
+      display: none;
+    }
+
+    .conflict-panel.show {
+      display: block;
+      animation: subtleFade 0.35s ease;
+    }
+
+    .record-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 22px;
+      font-size: 13.5px;
+    }
+
+    .record-table th,
+    .record-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .record-table th {
+      width: 38%;
+      color: var(--text-muted);
+      font-weight: 500;
+      background: var(--surface-sub);
+    }
+
+    .record-table td {
+      font-family: var(--mono);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    /* Stage 5: Final Report */
+    .report-header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .report-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .summary-finding {
+      background: var(--surface-sub);
+      border-left: 3px solid var(--accent);
+      padding: 14px 16px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      margin-bottom: 24px;
+      line-height: 1.7;
+    }
+
+    .summary-finding .finding-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .close-btn.already-closed {
+      background: #f1f3f5;
+      color: #8291a5;
+      border-color: #dfe3e8;
+      cursor: default;
+    }
+
+    .footer {
+      padding: 12px 28px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-sub);
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 520px) {
+      .content { padding: 26px 20px 24px; }
+      .topbar, .footer { padding-left: 20px; padding-right: 20px; }
+      .word-stage { gap: 18px; }
+      .word-item { font-size: 19px; }
+      .count-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="peripheral-indicator" id="peripheralIndicator">PERIPHERAL · <span id="peripheralCount">0</span></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="lab-id">Cognitive Baseline <span>v2.4</span></div>
+      <div class="step-meta" id="stepMeta">PROTOCOL READY</div>
+    </header>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <main class="content">
+      <!-- INTRO -->
+      <section class="view active" id="viewIntro">
+        <h1>인지 반응 정밀 검사</h1>
+        <p class="lead">
+          본 검사는 시각 자극에 대한 기초 반응 속도, 단기 어휘 재인, 주변 시야 주의 분산도를
+          측정하기 위한 표준 프로토콜입니다. 조용한 환경에서 진행해 주십시오.
+        </p>
+        <div class="protocol-box">
+          <ul>
+            <li><span class="k">검사 코드</span><span class="v">CB-204-KR</span></li>
+            <li><span class="k">예상 소요 시간</span><span class="v">약 1분 30초</span></li>
+            <li><span class="k">측정 항목</span><span class="v">시각 반응 / 단기 재인 / 주변 시야</span></li>
+            <li><span class="k">세션 상태</span><span class="v">대기 중</span></li>
+          </ul>
+        </div>
+        <button class="btn btn-primary" id="startBtn">검사 시작</button>
+      </section>
+
+      <!-- STAGE 1: REACTION TIME -->
+      <section class="view" id="viewStage1">
+        <h2>1. 시각 자극 반응 속도 측정</h2>
+        <p class="lead">
+          아래 영역의 색상이 <strong>녹색으로 변경되는 즉시</strong> 클릭해 주십시오.
+          총 3회 측정하여 평균 반응 속도(ms)를 산출합니다.
+        </p>
+
+        <div class="trial-strip">
+          <div class="trial-cell">
+            <div class="t-name">1차 측정</div>
+            <div class="t-val" id="rt1">—</div>
+          </div>
+          <div class="trial-cell">
+            <div class="t-name">2차 측정</div>
+            <div class="t-val" id="rt2">—</div>
+          </div>
+          <div class="trial-cell">
+            <div class="t-name">3차 측정</div>
+            <div class="t-val" id="rt3">—</div>
+          </div>
+        </div>
+
+        <div class="stimulus-pad" id="stimulusPad">
+          <div class="stimulus-label" id="stimulusLabel">클릭하여 1차 측정 시작</div>
+          <div class="stimulus-sub" id="stimulusSub">녹색으로 변할 때까지 대기하십시오.</div>
+        </div>
+
+        <button class="btn btn-primary" id="stage1Next" style="display:none;">다음 항목으로 이동</button>
+      </section>
+
+      <!-- STAGE 2: SHORT-TERM MEMORY -->
+      <section class="view" id="viewStage2">
+        <h2>2. 단기 어휘 재인 검사</h2>
+        <p class="lead" id="stage2Lead">
+          화면에 제시되는 세 개의 단어를 3초간 확인해 주십시오.
+        </p>
+
+        <div id="stage2Display">
+          <div class="word-stage">
+            <span class="word-item">사과</span>
+            <span class="word-item">시계</span>
+            <span class="word-item">우산</span>
+          </div>
+        </div>
+
+        <div id="stage2Question" style="display:none;">
+          <div class="option-grid" id="wordOptions">
+            <button class="option-btn" data-word="사과">사과</button>
+            <button class="option-btn" data-word="시계">시계</button>
+            <button class="option-btn" data-word="우산">우산</button>
+            <button class="option-btn" data-word="창문">창문</button>
+          </div>
+          <div class="clinical-note" id="stage2Note"></div>
+          <button class="btn btn-primary" id="stage2Next" style="display:none;">다음 항목으로 이동</button>
+        </div>
+      </section>
+
+      <!-- STAGE 3: PERIPHERAL ATTENTION -->
+      <section class="view" id="viewStage3">
+        <h2>3. 주변 시야 주의 분산 측정</h2>
+        <p class="lead" id="stage3Lead">
+          측정이 시작되면 6초 동안 중앙의 십자(+) 표식에 시선을 고정해 주십시오.
+          동시에 화면 우측 상단 지표의 깜빡임 횟수를 파악해야 합니다.
+        </p>
+
+        <div id="stage3Pre">
+          <div class="fixation-box">
+            <div class="crosshair">+</div>
+            <div class="fixation-timer">준비되면 아래 버튼을 누르십시오.</div>
+          </div>
+          <button class="btn btn-primary" id="startFixationBtn">시선 고정 측정 시작 (6초)</button>
+        </div>
+
+        <div id="stage3Run" style="display:none;">
+          <div class="fixation-box">
+            <div class="crosshair">+</div>
+            <div class="fixation-timer" id="fixationTimer">남은 시간 6.0s</div>
+          </div>
+        </div>
+
+        <div id="stage3Question" style="display:none;">
+          <p class="lead" style="margin-bottom:14px;">
+            측정 중 화면 우측 상단 지표는 총 몇 회 깜빡였습니까?
+          </p>
+          <div class="count-grid" id="flickerOptions">
+            <button class="option-btn" data-count="0">0회</button>
+            <button class="option-btn" data-count="1">1회</button>
+            <button class="option-btn" data-count="2">2회</button>
+            <button class="option-btn" data-count="3">3회</button>
+            <button class="option-btn" data-count="4">4회 이상</button>
+          </div>
+          <div class="clinical-note" id="stage3Note"></div>
+          <button class="btn btn-primary" id="stage3Next" style="display:none;">결과 집계 및 동기화</button>
+        </div>
+      </section>
+
+      <!-- STAGE 4: SESSION CONFLICT -->
+      <section class="view" id="viewStage4">
+        <div class="sync-box" id="syncBox">
+          <div class="spinner"></div>
+          <p class="lead" style="margin-bottom:0;">응답 데이터를 기준 프로토콜과 대조하고 있습니다...</p>
+        </div>
+
+        <div class="conflict-panel" id="conflictPanel">
+          <h2>기존 세션 기록 확인됨</h2>
+          <p class="lead">
+            현재 단말기에서 동일한 프로토콜(<strong>CB-204-KR</strong>)이 이미 완료된 이력이 확인되었습니다.
+            중복 제출을 방지하기 위해 직전 완료 기록과 통합하여 소견서를 생성합니다.
+          </p>
+
+          <table class="record-table">
+            <tbody>
+              <tr>
+                <th>세션 상태</th>
+                <td>COMPLETED (중복 응시 감지)</td>
+              </tr>
+              <tr>
+                <th>직전 완료 시각</th>
+                <td id="prevTimestamp">—</td>
+              </tr>
+              <tr>
+                <th>단말기 해상도</th>
+                <td id="deviceRes">—</td>
+              </tr>
+              <tr>
+                <th>실행 환경</th>
+                <td id="deviceEnv">—</td>
+              </tr>
+              <tr>
+                <th>경과 간격</th>
+                <td>00:04:00 (240초)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <button class="btn btn-primary" id="toReportBtn">통합 소견서 확인</button>
+        </div>
+      </section>
+
+      <!-- STAGE 5: FINAL CLINICAL SUMMARY -->
+      <section class="view" id="viewStage5">
+        <div class="report-header">
+          <div>
+            <h2 style="margin-bottom:2px;">최종 인지 반응 소견서</h2>
+            <div class="report-code" id="reportTimestamp">발급 시각 —</div>
+          </div>
+          <div class="report-code">REF: CB-204-RPT</div>
+        </div>
+
+        <table class="record-table">
+          <tbody>
+            <tr>
+              <th>평균 시각 반응 속도</th>
+              <td id="rptRt">—</td>
+            </tr>
+            <tr>
+              <th>단기 어휘 재인</th>
+              <td id="rptMem">—</td>
+            </tr>
+            <tr>
+              <th>주변 시야 지표 인지</th>
+              <td id="rptPeriph">—</td>
+            </tr>
+            <tr>
+              <th>세션 반복 주기</th>
+              <td>4분 간격 반복 응시 확인됨</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="summary-finding">
+          <div class="finding-title">특이 소견 (Clinical Observation)</div>
+          피검자는 기초 시각 반응 속도에서 정상 범위를 유지하고 있으나, 직전 제시 자극('창문')에 대한
+          재인 누락 및 주변 시야 출력(3회)과 주관적 보고 간의 괴리가 관찰됩니다.
+          특히 동일 단말기에서 <strong>정확히 4분 간격으로 본 검사를 반복 시작</strong>하면서도
+          이전 완료 사실을 인지하지 못하는 패턴이 확인되므로, 추가 반복을 중단하고 현재 창을 종료할 것을 권고합니다.
+        </div>
+
+        <button class="btn btn-outline close-btn" id="closeWindowBtn">창 닫기</button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="sessionHash">SID: —</span>
+      <span>COGNITIVE ASSESSMENT UNIT</span>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      rtTrials: [],
+      rtAvg: 0,
+      memChoice: null,
+      periphChoice: null,
+      sessionId: "CB-" + Math.random().toString(16).slice(2, 8).toUpperCase()
+    };
+
+    document.getElementById("sessionHash").textContent = "SID: " + state.sessionId;
+
+    function showView(viewId, stepText, progressPct) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.getElementById(viewId).classList.add("active");
+      document.getElementById("stepMeta").textContent = stepText;
+      document.getElementById("progressFill").style.width = progressPct + "%";
+    }
+
+    function formatDateTime(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return (
+        date.getFullYear() +
+        "-" +
+        pad(date.getMonth() + 1) +
+        "-" +
+        pad(date.getDate()) +
+        " " +
+        pad(date.getHours()) +
+        ":" +
+        pad(date.getMinutes()) +
+        ":" +
+        pad(date.getSeconds())
+      );
+    }
+
+    // --- INTRO ---
+    document.getElementById("startBtn").addEventListener("click", () => {
+      showView("viewStage1", "STEP 1 / 4", 20);
+    });
+
+    // --- STAGE 1: REACTION TIME ---
+    const stimulusPad = document.getElementById("stimulusPad");
+    const stimulusLabel = document.getElementById("stimulusLabel");
+    const stimulusSub = document.getElementById("stimulusSub");
+    const stage1Next = document.getElementById("stage1Next");
+
+    let rtPhase = "idle"; // idle | waiting | ready | done
+    let rtTimeout = null;
+    let rtStartTime = 0;
+
+    function startRtTrial() {
+      const idx = state.rtTrials.length + 1;
+      rtPhase = "waiting";
+      stimulusPad.classList.remove("go");
+      stimulusLabel.textContent = `${idx}차 측정 대기 중...`;
+      stimulusSub.textContent = "색상이 변하기 전에는 클릭하지 마십시오.";
+
+      const delay = 1400 + Math.floor(Math.random() * 1900);
+      rtTimeout = setTimeout(() => {
+        rtPhase = "ready";
+        rtStartTime = performance.now();
+        stimulusPad.classList.add("go");
+        stimulusLabel.textContent = "지금 클릭하십시오";
+        stimulusSub.textContent = "시각 자극 제시됨";
+      }, delay);
+    }
+
+    stimulusPad.addEventListener("click", () => {
+      if (rtPhase === "done") return;
+
+      if (rtPhase === "idle") {
+        startRtTrial();
+        return;
+      }
+
+      if (rtPhase === "waiting") {
+        clearTimeout(rtTimeout);
+        rtPhase = "idle";
+        stimulusLabel.textContent = "조기 입력이 감지되었습니다";
+        stimulusSub.textContent = "클릭하여 현재 회차를 다시 시작하십시오.";
+        return;
+      }
+
+      if (rtPhase === "ready") {
+        const elapsed = Math.round(performance.now() - rtStartTime);
+        state.rtTrials.push(elapsed);
+        const idx = state.rtTrials.length;
+        document.getElementById("rt" + idx).textContent = elapsed + " ms";
+        stimulusPad.classList.remove("go");
+
+        if (idx < 3) {
+          rtPhase = "idle";
+          stimulusLabel.textContent = `${elapsed} ms 기록됨`;
+          stimulusSub.textContent = `클릭하여 ${idx + 1}차 측정을 시작하십시오.`;
+        } else {
+          rtPhase = "done";
+          const avg = Math.round(
+            state.rtTrials.reduce((a, b) => a + b, 0) / state.rtTrials.length
+          );
+          state.rtAvg = avg;
+          stimulusLabel.textContent = `평균 반응 속도: ${avg} ms`;
+          stimulusSub.textContent = "1단계 측정이 정상적으로 완료되었습니다.";
+          stimulusPad.style.cursor = "default";
+          stage1Next.style.display = "inline-flex";
+        }
+      }
+    });
+
+    stage1Next.addEventListener("click", () => {
+      showView("viewStage2", "STEP 2 / 4", 45);
+      startStage2();
+    });
+
+    // --- STAGE 2: MEMORY ---
+    function startStage2() {
+      const display = document.getElementById("stage2Display");
+      const question = document.getElementById("stage2Question");
+      const lead = document.getElementById("stage2Lead");
+
+      setTimeout(() => {
+        display.style.display = "none";
+        lead.textContent = "방금 화면에 제시되지 않았던 단어 하나를 선택해 주십시오.";
+        question.style.display = "block";
+      }, 3000);
+    }
+
+    document.querySelectorAll("#wordOptions .option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.memChoice !== null) return;
+        const chosen = btn.dataset.word;
+        state.memChoice = chosen;
+
+        document.querySelectorAll("#wordOptions .option-btn").forEach((b) => {
+          b.disabled = true;
+        });
+        btn.classList.add("selected");
+
+        const note = document.getElementById("stage2Note");
+        if (chosen === "창문") {
+          note.innerHTML =
+            "<strong>응답 불일치 기록됨.</strong> 직전 자극 목록(사과 · 시계 · 창문) 중 <strong>'창문'</strong>은 화면 우측에 3.0초간 정상 노출되었습니다. 단기 재인 오차로 기록하고 다음 단계로 진행합니다.";
+        } else {
+          note.innerHTML =
+            `<strong>응답 불일치 기록됨.</strong> 선택하신 '${chosen}'은 제시된 단어이며, 함께 노출된 <strong>'창문'</strong>과의 혼동이 관찰되었습니다. 단기 재인 오차로 기록하고 다음 단계로 진행합니다.`;
+        }
+        note.classList.add("show");
+        document.getElementById("stage2Next").style.display = "inline-flex";
+      });
+    });
+
+    document.getElementById("stage2Next").addEventListener("click", () => {
+      showView("viewStage3", "STEP 3 / 4", 70);
+      document.getElementById("peripheralIndicator").classList.add("visible");
+    });
+
+    // --- STAGE 3: PERIPHERAL ATTENTION ---
+    const startFixationBtn = document.getElementById("startFixationBtn");
+    const stage3Pre = document.getElementById("stage3Pre");
+    const stage3Run = document.getElementById("stage3Run");
+    const stage3Question = document.getElementById("stage3Question");
+    const fixationTimer = document.getElementById("fixationTimer");
+    const peripheralCount = document.getElementById("peripheralCount");
+
+    startFixationBtn.addEventListener("click", () => {
+      stage3Pre.style.display = "none";
+      stage3Run.style.display = "block";
+
+      let remaining = 60; // tenths of a second
+      const timer = setInterval(() => {
+        remaining--;
+        fixationTimer.textContent = `남은 시간 ${(remaining / 10).toFixed(1)}s`;
+        if (remaining <= 0) {
+          clearInterval(timer);
+          // Silently switch peripheral counter from 0 to 3 right as the task ends
+          peripheralCount.textContent = "3";
+          stage3Run.style.display = "none";
+          document.getElementById("stage3Lead").textContent =
+            "시선 고정 측정이 종료되었습니다. 아래 문항에 응답해 주십시오.";
+          stage3Question.style.display = "block";
+        }
+      }, 100);
+    });
+
+    document.querySelectorAll("#flickerOptions .option-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.periphChoice !== null) return;
+        const count = btn.dataset.count;
+        state.periphChoice = count;
+
+        document.querySelectorAll("#flickerOptions .option-btn").forEach((b) => {
+          b.disabled = true;
+        });
+        btn.classList.add("selected");
+
+        const note = document.getElementById("stage3Note");
+        if (count === "0") {
+          note.innerHTML =
+            "<strong>주변 시야 인지 누락 기록됨.</strong> 측정 구간 중 우측 상단 지표는 총 <strong>3회</strong> 정상 출력되었으나 피검자는 0회로 보고하였습니다.";
+        } else if (count === "3") {
+          note.innerHTML =
+            "<strong>지연 인지 패턴 기록됨.</strong> 실제 출력 횟수(3회)와 일치하나, 측정 종료 후 우측 상단을 재확인하여 응답한 지연 패턴으로 분류됩니다.";
+        } else {
+          note.innerHTML =
+            `<strong>주변 시야 인지 오차 기록됨.</strong> 실제 출력 횟수는 총 <strong>3회</strong>였으나 피검자는 ${count === "4" ? "4회 이상" : count + "회"}으로 보고하였습니다.`;
+        }
+        note.classList.add("show");
+        document.getElementById("stage3Next").style.display = "inline-flex";
+      });
+    });
+
+    document.getElementById("stage3Next").addEventListener("click", () => {
+      document.getElementById("peripheralIndicator").classList.remove("visible");
+      showView("viewStage4", "STEP 4 / 4", 90);
+      startStage4();
+    });
+
+    // --- STAGE 4: SESSION CONFLICT ---
+    function startStage4() {
+      const fourMinAgo = new Date(Date.now() - 4 * 60 * 1000);
+      const res = `${window.screen.width} × ${window.screen.height}`;
+      const ua = navigator.platform || "Desktop Browser";
+
+      document.getElementById("prevTimestamp").textContent = formatDateTime(fourMinAgo);
+      document.getElementById("deviceRes").textContent = res;
+      document.getElementById("deviceEnv").textContent = `${ua} (${navigator.language || "ko-KR"})`;
+
+      setTimeout(() => {
+        document.getElementById("syncBox").style.display = "none";
+        document.getElementById("conflictPanel").classList.add("show");
+        document.title = "이미 완료된 검사입니다";
+      }, 1500);
+    }
+
+    document.getElementById("toReportBtn").addEventListener("click", () => {
+      renderFinalReport();
+      showView("viewStage5", "REPORT ISSUED", 100);
+    });
+
+    // --- STAGE 5: FINAL REPORT ---
+    function renderFinalReport() {
+      document.getElementById("reportTimestamp").textContent =
+        "발급 시각 " + formatDateTime(new Date());
+      document.getElementById("rptRt").textContent = `${state.rtAvg} ms (정상 범위)`;
+      document.getElementById("rptMem").textContent =
+        `불일치 ('${state.memChoice}' 선택 / '창문' 미인지)`;
+
+      const periphLabel =
+        state.periphChoice === "4" ? "4회 이상" : `${state.periphChoice}회`;
+      document.getElementById("rptPeriph").textContent =
+        `보고 ${periphLabel} / 실제 출력 3회`;
+    }
+
+    const closeBtn = document.getElementById("closeWindowBtn");
+    function markAlreadyClosed() {
+      closeBtn.textContent = "이미 닫혀 있습니다";
+      closeBtn.classList.add("already-closed");
+      closeBtn.disabled = true;
+    }
+
+    closeBtn.addEventListener("mouseenter", markAlreadyClosed);
+    closeBtn.addEventListener("focus", markAlreadyClosed);
+    closeBtn.addEventListener("click", markAlreadyClosed);
+  </script>
+</body>
+</html>
